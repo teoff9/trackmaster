@@ -1,0 +1,5 @@
+- inizializza un database
+- Chiede all'utente la chiave strava
+- Sincronizza le attivita di strava nel database
+- analizza ogni traccia gpx trovando le vette raggiunte
+- crea qualche statistica
