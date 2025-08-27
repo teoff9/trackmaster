@@ -4,14 +4,19 @@ use anyhow::Context;
 use rusqlite::Connection;
 use std::path::Path;
 
-pub fn init_db(db_path: &Path) -> anyhow::Result<()> {
-    //apri o crea il db
-    let conn = Connection::open(db_path).context(format!(
-        "Error: impossible to create or open database at {:?}.",
-        db_path
-    ))?;
+use crate::db::error::DbError;
 
-    //access and refresh tokens
+//try to connect to db
+pub fn connection(db_path: &Path) -> anyhow::Result<Connection, DbError> {
+    Connection::open(db_path).map_err(|_| DbError::ConnectionError(db_path.display().to_string()))
+}
+
+//init the db (create tables if not existent)
+pub fn init_db(db_path: &Path) -> anyhow::Result<()> {
+    //connection
+    let conn = connection(db_path)?;
+
+    //tokens tables
     conn.execute(
         "CREATE TABLE IF NOT EXISTS token (
                     access_token TEXT NOT NULL,
@@ -20,7 +25,7 @@ pub fn init_db(db_path: &Path) -> anyhow::Result<()> {
                     )",
         [],
     )
-    .context("Error: impossible to create tokens table")?;
+    .map_err(|e| DbError::Sqlite(e))?;
 
     //activity table
     conn.execute(
@@ -38,26 +43,25 @@ pub fn init_db(db_path: &Path) -> anyhow::Result<()> {
             )",
         [],
     )
-    .context("Error: impossible to create activity table")?;
+    .map_err(|e| DbError::Sqlite(e))?;
 
     Ok(())
 }
 
+//Token structure
 pub struct Token {
     pub access_token: String,
     pub refresh_token: String,
     pub expires_at: i64,
 }
 
-pub fn get_token(db_path: &Path) -> anyhow::Result<Token> {
-    let conn = Connection::open(db_path).context(format!(
-        "Error: impossible to create or open database at {:?}.",
-        db_path
-    ))?;
+//get the token from db
+pub fn get_token(db_path: &Path) -> anyhow::Result<Token, DbError> {
+    let conn = connection(db_path)?;
 
     let mut stmt = conn
         .prepare("SELECT access_token, refresh_token, expires_at FROM token LIMIT 1")
-        .context("Error: impossible to prepare statement for token")?;
+        .map_err(|_| DbError::PrepareError("query to access token".into()))?;
 
     let token = stmt.query_row([], |r| {
         Ok(Token {
@@ -67,12 +71,10 @@ pub fn get_token(db_path: &Path) -> anyhow::Result<Token> {
         })
     });
 
-    //in case there isn't yet a token
+    //sort out the differente cases
     match token {
         Ok(t) => Ok(t),
-        Err(rusqlite::Error::QueryReturnedNoRows) => {
-            anyhow::bail!("No token found in db.")
-        }
-        Err(e) => Err(e).context("Error: error querying from database."),
+        Err(rusqlite::Error::QueryReturnedNoRows) => Err(DbError::TokenNotFound),
+        Err(e) => Err(DbError::Sqlite(e)),
     }
 }
