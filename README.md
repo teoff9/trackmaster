@@ -41,4 +41,8 @@ Il progetto permette di avere un database locale delle proprie attività, statis
 
 ---
 
-## Database Schema (semplificato)
+##TODO
+- load_auth_config
+- refresh_token
+- save_token
+- when token not found

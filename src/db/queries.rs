@@ -1,10 +1,9 @@
 //26.08.2025 by Matteo Fava
 
-use anyhow::Context;
-use rusqlite::Connection;
-use std::path::Path;
-
 use crate::db::error::DbError;
+use rusqlite::Connection;
+use serde::{Deserialize, Serialize};
+use std::path::Path;
 
 //try to connect to db
 pub fn connection(db_path: &Path) -> anyhow::Result<Connection, DbError> {
@@ -49,6 +48,7 @@ pub fn init_db(db_path: &Path) -> anyhow::Result<()> {
 }
 
 //Token structure
+#[derive(Debug, Deserialize, Serialize)]
 pub struct Token {
     pub access_token: String,
     pub refresh_token: String,
@@ -63,18 +63,32 @@ pub fn get_token(db_path: &Path) -> anyhow::Result<Token, DbError> {
         .prepare("SELECT access_token, refresh_token, expires_at FROM token LIMIT 1")
         .map_err(|_| DbError::PrepareError("query to access token".into()))?;
 
-    let token = stmt.query_row([], |r| {
+    match stmt.query_row([], |r| {
         Ok(Token {
             access_token: r.get(0)?,
             refresh_token: r.get(1)?,
             expires_at: r.get(2)?,
         })
-    });
-
-    //sort out the differente cases
-    match token {
+    }) {
         Ok(t) => Ok(t),
         Err(rusqlite::Error::QueryReturnedNoRows) => Err(DbError::TokenNotFound),
         Err(e) => Err(DbError::Sqlite(e)),
     }
+}
+
+//save the token
+pub fn save_token(db_path: &Path, new_token: &Token) -> anyhow::Result<()> {
+    let conn = connection(db_path)?;
+
+    conn.execute(
+        "INSERT OR REPLACE INTO token (rowid, access_token, refresh_token, expires_at)
+         VALUES (1, ?1, ?2, ?3)",
+        rusqlite::params![
+            new_token.access_token,
+            new_token.refresh_token,
+            new_token.expires_at
+        ],
+    )?;
+
+    Ok(())
 }
