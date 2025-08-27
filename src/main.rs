@@ -3,14 +3,19 @@
 
 use trackmaster::{
     api::auth::auth,
-    db::{data::get_data_dir, queries::init_db},
+    db::{
+        data::{get_data_dir, init_config},
+        queries::init_db,
+    },
 };
 
 fn main() -> anyhow::Result<()> {
-    // 1. setup dirs and db
+    // 1. setup dirs, config.toml and db
     let data_dir = get_data_dir()?;
     let db_path = data_dir.join("trackmaster.db");
+    let config_path = data_dir.join("config.toml");
     init_db(&db_path)?;
+    init_config(&config_path)?;
 
     dbg!(data_dir);
 
