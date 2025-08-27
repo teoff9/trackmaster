@@ -9,8 +9,8 @@ use std::{
 };
 
 #[derive(Deserialize, Serialize)]
-struct Config {
-    auth: Auth,
+pub struct Config {
+    pub auth: Auth,
 }
 
 impl Config {
@@ -25,9 +25,9 @@ impl Config {
 }
 
 #[derive(Serialize, Deserialize)]
-struct Auth {
-    client_id: u32,
-    client_secret: String,
+pub struct Auth {
+    pub client_id: u32,
+    pub client_secret: String,
 }
 
 pub fn get_data_dir() -> anyhow::Result<PathBuf> {
