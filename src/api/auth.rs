@@ -1,13 +1,31 @@
 //26.08.2025 by Matteo Fava
 
 use crate::db::{
-    data::read_config,
+    data::{read_config, read_input},
     error::DbError,
     queries::{Token, get_token, save_token},
 };
 use anyhow::bail;
-use reqwest::blocking::Client;
+use reqwest::blocking::{Client, Response};
 use std::{collections::HashMap, path::Path};
+
+//get Token from response
+fn token_from_resp(resp: Response) -> anyhow::Result<Token> {
+    match resp.status().as_u16() {
+        200 => {
+            let token = resp.json()?;
+            Ok(token)
+        }
+        400 => bail!("Error: bad request to strava api."),
+        401 => bail!("Error: unauthorized request."),
+        403 => bail!("Error: forbidden request."),
+        429 => bail!("Error: too many requests."),
+        _ => bail!(format!(
+            "Errro: api internal server error {}",
+            resp.status().as_u16()
+        )),
+    }
+}
 
 //obtain a new access token from strava
 pub fn obtain_new_token(
@@ -33,25 +51,35 @@ pub fn obtain_new_token(
         .send()?;
 
     //check the response code
-    match resp.status().as_u16() {
-        200 => {
-            let token = resp.json()?;
-            Ok(token)
-        }
-        400 => bail!("Error: bad request to strava api."),
-        401 => bail!("Error: unauthorized request."),
-        403 => bail!("Error: forbidden request."),
-        429 => bail!("Error: too many requests."),
-        _ => bail!(format!(
-            "Errro: api internal server error {}",
-            resp.status().as_u16()
-        )),
-    }
+    token_from_resp(resp)
 }
 
 //check if token is valid for at least N seconds
 fn is_valid_for(token: &Token, n: i64) -> bool {
     token.expires_at >= chrono::Utc::now().timestamp() + n
+}
+
+fn first_auth(client_id: u32, client_secret: String, db_path: &Path) -> anyhow::Result<()> {
+    let client = Client::new();
+    let oauth_url = format!(
+        "https://www.strava.com/oauth/authorize?client_id={}&response_type={}&redirect_uri={}&scope={}",
+        client_id, "code", "http://localhost:8888/callback", "activity:read_all"
+    );
+    open::that(oauth_url)?;
+    let code = read_input("Paste code given by strava here:")?;
+    let params = HashMap::from([
+        ("client_id".to_string(), client_id.to_string()),
+        ("client_secret".to_string(), client_secret),
+        ("code".to_string(), code),
+        ("grant_type".to_string(), "authorization_code".to_string()),
+    ]);
+    let resp = client
+        .post("https://www.strava.com/oauth/token")
+        .form(&params)
+        .send()?;
+    let token = token_from_resp(resp)?;
+
+    save_token(db_path, &token)
 }
 
 //authenticate with strava
@@ -67,12 +95,13 @@ pub fn auth(db_path: &Path, config_path: &Path) -> anyhow::Result<()> {
             if !is_valid_for(&token, 1800) {
                 //ottieni un nuovo token
                 let new_token = obtain_new_token(c_id, c_secret, &token.refresh_token)?;
+
                 save_token(db_path, &new_token)
             } else {
                 Ok(())
             }
         }
-        Err(DbError::TokenNotFound) => todo!(),
+        Err(DbError::TokenNotFound) => first_auth(c_id, c_secret, db_path),
         Err(e) => Err(anyhow::anyhow!("Database error: {}", e)),
     }
 }

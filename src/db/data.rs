@@ -42,7 +42,7 @@ pub fn get_data_dir() -> anyhow::Result<PathBuf> {
 }
 
 //read input from terminal (NOT DEFINITIVE WAY!!)
-fn read_input(msg: &str) -> anyhow::Result<String> {
+pub fn read_input(msg: &str) -> anyhow::Result<String> {
     print!("\n{} ", msg);
     stdout().flush()?;
     let mut inp = String::new();
