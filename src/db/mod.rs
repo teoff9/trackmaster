@@ -1,8 +1,8 @@
-//related to data management
-pub mod data;
-
-//all the queries for the sqlite db
+//queries
 pub mod queries;
 
 //custom errors
 pub mod error;
+
+//data structures
+pub mod db_structs;

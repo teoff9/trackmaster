@@ -1,10 +1,8 @@
-//26.08.2025 by Matteo Fava
-
 use serde::{Deserialize, Serialize};
 use std::{
     fs::{self, File},
     io::{Write, stdin, stdout},
-    path::{Path, PathBuf},
+    path::Path,
 };
 
 //Config file structure
@@ -31,16 +29,6 @@ struct Auth {
     client_secret: String,
 }
 
-//get data directory, create it if not present
-pub fn get_data_dir() -> anyhow::Result<PathBuf> {
-    let data_dir = dirs_next::data_dir()
-        .ok_or_else(|| anyhow::anyhow!("Error: can't find data directory."))?
-        .join("trackmaster");
-    fs::create_dir_all(data_dir.join("gpx"))?;
-
-    Ok(data_dir)
-}
-
 //read input from terminal (NOT DEFINITIVE WAY!!)
 pub fn read_input(msg: &str) -> anyhow::Result<String> {
     print!("\n{} ", msg);
@@ -50,7 +38,7 @@ pub fn read_input(msg: &str) -> anyhow::Result<String> {
     Ok(inp.trim().to_string())
 }
 
-//get client id and client secret from user
+//get client id and client secret from user (NOT DEFINITIVE WAY!)
 fn get_client_info() -> anyhow::Result<Config> {
     let client_id: u32 = read_input("Client id:")?.parse::<u32>()?; //ask client id
     let client_secret: String = read_input("Client secret:")?; //ask client secret

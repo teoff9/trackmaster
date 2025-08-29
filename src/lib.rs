@@ -1,8 +1,8 @@
-//mod to interact with strava
+//interact with strava api
 pub mod api;
 
-//everything related with the database and backend
+//db related
 pub mod db;
 
-//related to tui
-pub mod tui;
+//fs related
+pub mod data;

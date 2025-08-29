@@ -1,5 +1,3 @@
-//27.08.2025 by Matteo Fava
-
 #[derive(Debug, thiserror::Error)]
 pub enum DbError {
     #[error("No token found in database")]

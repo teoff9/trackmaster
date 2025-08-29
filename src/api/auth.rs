@@ -1,9 +1,10 @@
-//26.08.2025 by Matteo Fava
-
-use crate::db::{
-    data::{read_config, read_input},
-    error::DbError,
-    queries::{Token, get_token, save_token},
+use crate::{
+    data::config::{read_config, read_input},
+    db::{
+        db_structs::Token,
+        error::DbError,
+        queries::{get_token, save_token},
+    },
 };
 use anyhow::bail;
 use reqwest::blocking::{Client, Response};
@@ -37,11 +38,11 @@ pub fn obtain_new_token(
     let client = Client::new();
 
     //crea hash map
-    let params = HashMap::from([
-        ("client_id".to_string(), client_id.to_string()),
-        ("client_secret".to_string(), client_secret),
-        ("grant_type".to_string(), "refresh_token".to_string()),
-        ("refresh_token".to_string(), refresh_token.to_string()),
+    let params: HashMap<String, String> = HashMap::from([
+        ("client_id".into(), client_id.to_string()),
+        ("client_secret".into(), client_secret),
+        ("grant_type".into(), "refresh_token".into()),
+        ("refresh_token".into(), refresh_token.into()),
     ]);
 
     //invia la risposta
@@ -67,11 +68,11 @@ fn first_auth(client_id: u32, client_secret: String, db_path: &Path) -> anyhow::
     );
     open::that(oauth_url)?;
     let code = read_input("Paste code given by strava here:")?;
-    let params = HashMap::from([
-        ("client_id".to_string(), client_id.to_string()),
-        ("client_secret".to_string(), client_secret),
-        ("code".to_string(), code),
-        ("grant_type".to_string(), "authorization_code".to_string()),
+    let params: HashMap<String, String> = HashMap::from([
+        ("client_id".into(), client_id.to_string()),
+        ("client_secret".into(), client_secret),
+        ("code".into(), code),
+        ("grant_type".into(), "authorization_code".into()),
     ]);
     let resp = client
         .post("https://www.strava.com/oauth/token")

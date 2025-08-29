@@ -1,8 +1,5 @@
-//26.08.2025 by Matteo Fava
-
-use crate::db::error::DbError;
+use crate::db::{db_structs::Token, error::DbError};
 use rusqlite::Connection;
-use serde::{Deserialize, Serialize};
 use std::path::Path;
 
 //try to connect to db
@@ -45,14 +42,6 @@ pub fn init_db(db_path: &Path) -> anyhow::Result<()> {
     .map_err(|e| DbError::Sqlite(e))?;
 
     Ok(())
-}
-
-//Token structure
-#[derive(Debug, Deserialize, Serialize)]
-pub struct Token {
-    pub access_token: String,
-    pub refresh_token: String,
-    pub expires_at: i64,
 }
 
 //get the token from db

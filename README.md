@@ -40,9 +40,3 @@ Il progetto permette di avere un database locale delle proprie attività, statis
 3. **TUI**: esplora attività, statistiche e cime raggiunte in modalità offline.
 
 ---
-
-##TODO
-- load_auth_config
-- refresh_token
-- save_token
-- when token not found

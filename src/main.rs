@@ -2,11 +2,9 @@
 // Main file for trackmaster
 
 use trackmaster::{
-    api::auth::{auth, obtain_new_token},
-    db::{
-        data::{get_data_dir, init_config},
-        queries::init_db,
-    },
+    api::auth::auth,
+    data::{config::init_config, fs::get_data_dir},
+    db::queries::init_db,
 };
 
 fn main() -> anyhow::Result<()> {
